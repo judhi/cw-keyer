@@ -1,6 +1,6 @@
-Demo page [https://judhi.github.io/web-morse-keyer/]
+Demo page [https://judhi.github.io/cw-keyer/]
 
-# 📻 Web Morse Keyer v1.0
+# 📻 CW Keyer v1.1
 
 A lightweight, feature-rich browser-based Morse Code keyer and transmitter designed for amateur radio operators, CW practice, and field/QRP operations. Supports physical paddles via Web Serial, touch pads, keyboard keying, and multi-mode keyer logic.
 
