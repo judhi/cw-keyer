@@ -5,13 +5,51 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Web Morse Keyer v1.0</title>
     <style>
+        /* Default: Dark Theme */
         :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --fieldset-bg: #162032;
+            --border-color: #334155;
+            --text-color: #f1f5f9;
+            --muted-text: #94a3b8;
+            --accent-blue: #0284c7;
+            --accent-text: #38bdf8;
+            --btn-bg: #334155;
+            --btn-text: #f1f5f9;
+            --btn-border: #475569;
+            --btn-active: #0369a1;
+            --btn-disabled-bg: #1e293b;
+            --btn-disabled-text: #64748b;
+            --input-bg: #0f172a;
+            --input-text: #f8fafc;
+            --header-bg: #273549;
+            --hr-color: #334155;
+            --table-th-bg: #334155;
+            --font-main: "Segoe UI", system-ui, -apple-system, sans-serif;
+        }
+
+        /* Light Theme */
+        body.light-theme {
             --bg-color: #f4f4f6;
             --panel-bg: #ffffff;
+            --fieldset-bg: #fafafa;
             --border-color: #b0b0b8;
             --text-color: #111111;
+            --muted-text: #555555;
             --accent-blue: #004080;
-            --font-main: "Segoe UI", system-ui, -apple-system, sans-serif;
+            --accent-text: #004080;
+            --btn-bg: #e1e1e1;
+            --btn-text: #111111;
+            --btn-border: #7a7a7a;
+            --btn-active: #cce4f7;
+            --btn-disabled-bg: #f0f0f0;
+            --btn-disabled-text: #a0a0a0;
+            --input-bg: #ffffff;
+            --input-text: #111111;
+            --header-bg: #e0e0e8;
+            --hr-color: #cccccc;
+            --table-th-bg: #e2e2e2;
         }
 
         body {
@@ -24,6 +62,7 @@
             user-select: none;
             -webkit-user-select: none;
             font-size: 18px;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
 
         .window {
@@ -33,7 +72,7 @@
             background-color: var(--panel-bg);
             border: 2px solid var(--border-color);
             border-radius: 8px;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25);
             padding: 12px;
             box-sizing: border-box;
         }
@@ -65,13 +104,13 @@
             border-radius: 6px;
             padding: 10px 12px;
             margin-bottom: 10px;
-            background: #fafafa;
+            background: var(--fieldset-bg);
         }
 
         legend {
             font-size: 1.1rem;
             font-weight: bold;
-            color: var(--accent-blue);
+            color: var(--accent-text);
             padding: 0 6px;
         }
 
@@ -86,6 +125,13 @@
         .field-row label {
             cursor: pointer;
             font-weight: 500;
+        }
+
+        select {
+            background-color: var(--input-bg);
+            color: var(--input-text);
+            border: 1px solid var(--btn-border);
+            border-radius: 4px;
         }
 
         input[type="range"] {
@@ -113,15 +159,16 @@
             padding: 10px 0;
             font-size: 1.05rem;
             font-weight: bold;
-            background: #e1e1e1;
-            border: 1px solid #7a7a7a;
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: 1px solid var(--btn-border);
             border-radius: 4px;
             cursor: pointer;
             text-align: center;
         }
 
         .btn-macro:active, .btn-macro.active {
-            background: #cce4f7;
+            background: var(--btn-active);
         }
 
         /* Text Transmitter Area */
@@ -151,25 +198,32 @@
             font-size: 1.05rem;
             padding: 8px;
             border-radius: 4px;
-            border: 1px solid #777;
+            background-color: var(--input-bg);
+            color: var(--input-text);
+            border: 1px solid var(--btn-border);
         }
 
         .btn {
             padding: 8px 14px;
             font-size: 1rem;
             font-weight: bold;
-            background: #e1e1e1;
-            border: 1px solid #7a7a7a;
+            background: var(--btn-bg);
+            color: var(--btn-text);
+            border: 1px solid var(--btn-border);
             border-radius: 4px;
             cursor: pointer;
         }
 
-        .btn:active { background: #cce4f7; }
-        .btn:disabled { background: #f0f0f0; color: #a0a0a0; border-color: #d9d9d9; }
+        .btn:active { background: var(--btn-active); }
+        .btn:disabled {
+            background: var(--btn-disabled-bg);
+            color: var(--btn-disabled-text);
+            border-color: var(--border-color);
+        }
 
         .btn-tx {
-            background: #e1e1e1;
-            color: #000;
+            background: var(--btn-bg);
+            color: var(--btn-text);
             padding: 10px;
             width: 100%;
         }
@@ -183,7 +237,7 @@
 
         /* Collapsible Settings Panel Header */
         .collapsible-header {
-            background-color: #e0e0e8;
+            background-color: var(--header-bg);
             border: 1px solid var(--border-color);
             padding: 10px 12px;
             border-radius: 6px;
@@ -204,9 +258,9 @@
         }
 
         .btn-help-inline {
-            background: #ffffff;
-            border: 1px solid var(--accent-blue);
-            color: var(--accent-blue);
+            background: var(--panel-bg);
+            border: 1px solid var(--accent-text);
+            color: var(--accent-text);
             padding: 3px 8px;
             font-size: 0.95rem;
             border-radius: 4px;
@@ -312,20 +366,21 @@
             display: none;
             position: fixed;
             top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.6);
+            background: rgba(0,0,0,0.65);
             z-index: 1000;
             align-items: center;
             justify-content: center;
         }
 
         .modal-card {
-            background: #fff;
-            color: #000;
+            background: var(--panel-bg);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
             width: 90%;
             max-width: 420px;
             padding: 20px;
             border-radius: 8px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
             font-size: 0.95rem;
             line-height: 1.4;
         }
@@ -337,12 +392,12 @@
         }
 
         .help-table th, .help-table td {
-            border: 1px solid #000;
+            border: 1px solid var(--border-color);
             padding: 6px;
             text-align: left;
         }
 
-        .help-table th { background-color: #e2e2e2; }
+        .help-table th { background-color: var(--table-th-bg); }
 
         .macro-config-row {
             display: flex;
@@ -360,7 +415,9 @@
             flex-grow: 1;
             padding: 8px;
             font-size: 1rem;
-            border: 1px solid #888;
+            background-color: var(--input-bg);
+            color: var(--input-text);
+            border: 1px solid var(--btn-border);
             border-radius: 4px;
         }
     </style>
@@ -410,6 +467,14 @@
 
     <div id="settingsContent" class="collapsible-content">
         <fieldset>
+            <legend>Appearance</legend>
+            <div class="field-row">
+                <label>Theme:</label>
+                <button id="btnThemeToggle" class="btn" style="padding: 6px 14px; font-size: 0.95rem;">☀️ Switch to Light</button>
+            </div>
+        </fieldset>
+
+        <fieldset>
             <legend>Keyer Mode & Speed</legend>
             <div class="field-row">
                 <label for="wpmSlider">Speed (WPM): <span id="wpmVal" style="font-weight:bold;">17</span></label>
@@ -418,7 +483,7 @@
                 <input type="range" id="wpmSlider" min="5" max="30" value="17">
             </div>
 
-            <hr style="border: none; border-top: 1px solid #ccc; margin: 10px 0;">
+            <hr style="border: none; border-top: 1px solid var(--hr-color); margin: 10px 0;">
 
             <div class="field-row">
                 <label><input type="radio" id="modeStraight" name="keyerMode" value="straight"> Straight key</label>
@@ -535,8 +600,8 @@
 
 <div id="macroModal" class="modal-overlay">
     <div class="modal-card">
-        <h2 style="margin-top:0; color: var(--accent-blue);">Shorthand Configurations</h2>
-        <p style="font-size: 0.85rem; color: #555; margin-bottom: 12px;">Define custom shorthand texts to send via F1–F5 buttons or keyboard keys:</p>
+        <h2 style="margin-top:0; color: var(--accent-text);">Shorthand Configurations</h2>
+        <p style="font-size: 0.85rem; color: var(--muted-text); margin-bottom: 12px;">Define custom shorthand texts to send via F1–F5 buttons or keyboard keys:</p>
 
         <div class="macro-config-row">
             <label for="cfgF1">F1:</label>
@@ -593,6 +658,8 @@
 
     let touchDit = false;
     let touchDah = false;
+
+    let currentTheme = 'dark';
     
     // 3-Level Undo Stack History
     let insertedHistory = [];
@@ -605,6 +672,7 @@
         F5: "RRR 73"
     };
 
+    const btnThemeToggle = document.getElementById('btnThemeToggle');
     const wpmSlider = document.getElementById('wpmSlider');
     const wpmVal = document.getElementById('wpmVal');
     const toneFreqSlider = document.getElementById('toneFreqSlider');
@@ -665,6 +733,24 @@
         div.scrollTop = div.scrollHeight;
     }
 
+    // Theme Switcher
+    function applyTheme(theme) {
+        currentTheme = (theme === 'light') ? 'light' : 'dark';
+        if (currentTheme === 'light') {
+            document.body.classList.add('light-theme');
+            btnThemeToggle.textContent = '🌙 Switch to Dark';
+        } else {
+            document.body.classList.remove('light-theme');
+            btnThemeToggle.textContent = '☀️ Switch to Light';
+        }
+    }
+
+    btnThemeToggle.addEventListener('click', () => {
+        applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+        saveAllParams();
+        log(`Theme switched to ${currentTheme}.`);
+    });
+
     // Direct Audio Context Initialization & Resumption
     function ensureAudioReady() {
         if (!audioCtx) {
@@ -719,554 +805,4 @@
         const now = audioCtx.currentTime;
         const rampTime = RISE_FALL_MS / 1000;
         envelopeGainNode.gain.cancelScheduledValues(now);
-        envelopeGainNode.gain.setTargetAtTime(0.0001, now, rampTime / 3);
-    }
-
-    // Local Storage Setup
-    function saveAllParams() {
-        const config = {
-            wpm: wpmSlider.value,
-            mode: getMode(),
-            modeA: chkModeA.checked,
-            swap: chkSwap.checked,
-            toneFreq: toneFreqSlider.value,
-            volume: volumeSlider.value,
-            audioDeviceId: audioDevicesSelect.value,
-            macros: shorthandMacros
-        };
-        try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-        } catch (e) {}
-    }
-
-    function loadAllParams() {
-        try {
-            const stored = localStorage.getItem(STORAGE_KEY);
-            if (!stored) return;
-            const cfg = JSON.parse(stored);
-
-            if (cfg.wpm) { wpmSlider.value = cfg.wpm; wpmVal.textContent = cfg.wpm; }
-            if (cfg.mode) {
-                const el = document.querySelector(`input[name="keyerMode"][value="${cfg.mode}"]`);
-                if (el) el.checked = true;
-            }
-            if (cfg.modeA !== undefined) chkModeA.checked = cfg.modeA;
-            if (cfg.swap !== undefined) chkSwap.checked = cfg.swap;
-            if (cfg.toneFreq) { toneFreqSlider.value = cfg.toneFreq; toneFreqVal.textContent = cfg.toneFreq; }
-            if (cfg.volume) { volumeSlider.value = cfg.volume; volumeVal.textContent = `${cfg.volume}%`; }
-            if (cfg.macros) shorthandMacros = Object.assign(shorthandMacros, cfg.macros);
-
-            log("Settings loaded from local storage.");
-        } catch (e) {}
-    }
-
-    // UI Panel Interactions
-    settingsTitleClick.addEventListener('click', () => {
-        const isOpen = settingsContent.classList.toggle('open');
-        settingsArrow.textContent = isOpen ? '▲' : '▼';
-    });
-
-    btnHelpInline.addEventListener('click', (e) => { e.preventDefault(); helpModal.style.display = 'flex'; });
-    closeHelpModal.addEventListener('click', () => { helpModal.style.display = 'none'; });
-
-    function openMacroConfigModal() {
-        cfgF1.value = shorthandMacros.F1 || '';
-        cfgF2.value = shorthandMacros.F2 || '';
-        cfgF3.value = shorthandMacros.F3 || '';
-        cfgF4.value = shorthandMacros.F4 || '';
-        cfgF5.value = shorthandMacros.F5 || '';
-        macroModal.style.display = 'flex';
-    }
-
-    btnSaveMacros.addEventListener('click', () => {
-        shorthandMacros.F1 = cfgF1.value;
-        shorthandMacros.F2 = cfgF2.value;
-        shorthandMacros.F3 = cfgF3.value;
-        shorthandMacros.F4 = cfgF4.value;
-        shorthandMacros.F5 = cfgF5.value;
-        saveAllParams();
-        macroModal.style.display = 'none';
-        log("Shorthands updated.");
-    });
-
-    btnCancelMacros.addEventListener('click', () => { macroModal.style.display = 'none'; });
-
-    function executeShorthand(keyName) {
-        if (shorthandMacros[keyName]) {
-            const currentVal = txInput.value;
-            const prefixSpace = (currentVal.length > 0 && !currentVal.endsWith(' ')) ? ' ' : '';
-            const textToAdd = prefixSpace + shorthandMacros[keyName];
-            
-            txInput.value = currentVal + textToAdd;
-
-            // Maintain up to 3 levels in the Undo history stack
-            insertedHistory.push(textToAdd);
-            if (insertedHistory.length > 3) {
-                insertedHistory.shift(); // Remove oldest
-            }
-
-            log(`Triggered ${keyName} shorthand.`);
-        }
-    }
-
-    // Bind Shorthands (F1 - F5)
-    ['F1', 'F2', 'F3', 'F4', 'F5'].forEach(key => {
-        const btn = document.getElementById(`btn${key}`);
-        let pressTimer = null;
-        let isLongPress = false;
-
-        btn.addEventListener('mousedown', () => {
-            isLongPress = false;
-            pressTimer = setTimeout(() => {
-                isLongPress = true;
-                openMacroConfigModal();
-            }, 600);
-        });
-
-        btn.addEventListener('mouseup', (e) => {
-            e.preventDefault();
-            clearTimeout(pressTimer);
-            if (!isLongPress) executeShorthand(key);
-        });
-
-        btn.addEventListener('touchstart', (e) => {
-            e.preventDefault();
-            isLongPress = false;
-            pressTimer = setTimeout(() => {
-                isLongPress = true;
-                openMacroConfigModal();
-            }, 600);
-        }, { passive: false });
-
-        btn.addEventListener('touchend', (e) => {
-            e.preventDefault();
-            clearTimeout(pressTimer);
-            if (!isLongPress) executeShorthand(key);
-        }, { passive: false });
-    });
-
-	// 3-Level Undo / Hold-to-Clear Logic
-    let undoClearTimer = null;
-    let isUndoClearLongPress = false;
-
-    function handleUndoClearStart(e) {
-        // Prevent context menus, text selection, and emulated mouse events
-        if (e.cancelable) e.preventDefault(); 
-        
-        isUndoClearLongPress = false;
-        undoClearTimer = setTimeout(() => {
-            isUndoClearLongPress = true;
-            txInput.value = '';
-            insertedHistory = []; // Reset history stack
-            log("Cleared unsent text.");
-        }, 600);
-    }
-
-    function handleUndoClearEnd(e) {
-        if (e.cancelable) e.preventDefault();
-        
-        clearTimeout(undoClearTimer);
-        if (!isUndoClearLongPress) {
-            if (insertedHistory.length > 0) {
-                const lastText = insertedHistory.pop();
-                if (txInput.value.endsWith(lastText)) {
-                    txInput.value = txInput.value.slice(0, -lastText.length);
-                    log(`Undid shorthand (Remaining levels: ${insertedHistory.length}).`);
-                } else {
-                    log("Text modified manually; cannot undo.");
-                    insertedHistory = []; // Reset if text no longer matches
-                }
-            } else {
-                log("Nothing to undo.");
-            }
-        }
-    }
-
-    function handleUndoClearCancel() {
-        clearTimeout(undoClearTimer);
-    }
-
-    // Mouse Listeners
-    btnUndoClear.addEventListener('mousedown', handleUndoClearStart);
-    btnUndoClear.addEventListener('mouseup', handleUndoClearEnd);
-    btnUndoClear.addEventListener('mouseleave', handleUndoClearCancel);
-
-    // Touch Listeners (Mobile Support)
-    btnUndoClear.addEventListener('touchstart', handleUndoClearStart, { passive: false });
-    btnUndoClear.addEventListener('touchend', handleUndoClearEnd, { passive: false });
-    btnUndoClear.addEventListener('touchcancel', handleUndoClearCancel, { passive: false });
-
-    // Sliders
-    wpmSlider.addEventListener('input', () => { wpmVal.textContent = wpmSlider.value; saveAllParams(); });
-    toneFreqSlider.addEventListener('input', () => {
-        toneFreqVal.textContent = toneFreqSlider.value;
-        if (oscNode && audioCtx) {
-            oscNode.frequency.setValueAtTime(parseFloat(toneFreqSlider.value), audioCtx.currentTime);
-        }
-        saveAllParams();
-    });
-    volumeSlider.addEventListener('input', () => {
-        const val = volumeSlider.value;
-        volumeVal.textContent = `${val}%`;
-        if (masterGainNode && audioCtx) {
-            masterGainNode.gain.setValueAtTime(parseFloat(val) / 100, audioCtx.currentTime);
-        }
-        saveAllParams();
-    });
-
-    async function updateAudioDevices() {
-        ensureAudioReady();
-        try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            stream.getTracks().forEach(track => track.stop());
-
-            const devices = await navigator.mediaDevices.enumerateDevices();
-            const audioOutputs = devices.filter(d => d.kind === 'audiooutput');
-
-            audioDevicesSelect.innerHTML = '';
-            audioOutputs.forEach((device, i) => {
-                const opt = document.createElement('option');
-                opt.value = device.deviceId;
-                opt.textContent = device.label || `Device ${i + 1}`;
-                audioDevicesSelect.appendChild(opt);
-            });
-            log(`Found ${audioOutputs.length} audio devices.`);
-        } catch (err) {
-            log(`Scan error: ${err.message}`);
-        }
-    }
-
-    btnScanAudio.addEventListener('click', updateAudioDevices);
-    audioDevicesSelect.addEventListener('change', async () => {
-        ensureAudioReady();
-        if (typeof audioCtx.setSinkId === 'function') {
-            try {
-                await audioCtx.setSinkId(audioDevicesSelect.value);
-                log(`Audio routed.`);
-                saveAllParams();
-            } catch (err) { log(`Audio Route Error: ${err.message}`); }
-        }
-    });
-
-    // Keyer
-    function getMode() { 
-        const checked = document.querySelector('input[name="keyerMode"]:checked');
-        return checked ? checked.value : 'iambic'; 
-    }
-    
-    function getTiming() {
-        const wpm = parseInt(wpmSlider.value, 10) || 17;
-        const ditMs = 1200 / wpm;
-        return { ditMs, dahMs: ditMs * 3 };
-    }
-
-    function flashModeB() {
-        modeBIndicator.classList.add('flash');
-        setTimeout(() => modeBIndicator.classList.remove('flash'), 150);
-    }
-
-    function setPhysicalState(ditState, dahState) {
-        if (isDirectTonePressed) return;
-        const swap = chkSwap.checked;
-        const newDit = swap ? dahState : ditState;
-        const newDah = swap ? ditState : dahState;
-
-        if (newDit && !isDitPressed) lastPressed = 'dit';
-        if (newDah && !isDahPressed) lastPressed = 'dah';
-
-        isDitPressed = newDit;
-        isDahPressed = newDah;
-
-        if (currentElement && getMode() === 'iambic' && !chkModeA.checked) {
-            if (currentElement === 'dit' && isDahPressed) latchMemory = 'dah';
-            if (currentElement === 'dah' && isDitPressed) latchMemory = 'dit';
-        }
-        processKeyerLoop();
-    }
-
-    function processKeyerLoop() {
-        if (isDirectTonePressed) return;
-        const mode = getMode();
-
-        if (mode === 'straight') {
-            if (isDitPressed) startSound('dit');
-            else if (isDahPressed) startSound('dah');
-            else stopSound();
-            return;
-        }
-
-        if (keyerTimer !== null) return;
-        let nextElement = null;
-
-        if (mode === 'bug') {
-            if (isDitPressed) nextElement = 'dit';
-            else if (isDahPressed) { startSound('dah'); return; }
-            else { stopSound(); return; }
-        } else if (mode === 'iambic') {
-            if (isDitPressed && isDahPressed) nextElement = (currentElement === 'dit') ? 'dah' : 'dit';
-            else if (isDitPressed) nextElement = 'dit';
-            else if (isDahPressed) nextElement = 'dah';
-            else if (latchMemory !== null) {
-                nextElement = latchMemory;
-                latchMemory = null;
-                flashModeB();
-            }
-        } else if (mode === 'ultimatic') {
-            if (isDitPressed && isDahPressed) nextElement = lastPressed || 'dit';
-            else if (isDitPressed) nextElement = 'dit';
-            else if (isDahPressed) nextElement = 'dah';
-        }
-
-        if (nextElement) runElement(nextElement);
-        else currentElement = null;
-    }
-
-    function runElement(elem) {
-        currentElement = elem;
-        const { ditMs, dahMs } = getTiming();
-        const duration = (elem === 'dit') ? ditMs : dahMs;
-
-        startSound(elem);
-
-        keyerTimer = setTimeout(() => {
-            stopSound();
-            keyerTimer = setTimeout(() => {
-                keyerTimer = null;
-                processKeyerLoop();
-            }, ditMs);
-        }, duration);
-    }
-
-    // TX
-    function toggleTX() {
-        ensureAudioReady();
-        isTXActive = !isTXActive;
-        if (isTXActive) {
-            btnTX.classList.add('active');
-            btnTX.textContent = 'STOP TX';
-            log('TX started.');
-            processTXQueue();
-        } else stopTX();
-    }
-
-    function stopTX() {
-        isTXActive = false;
-        btnTX.classList.remove('active');
-        btnTX.textContent = 'TX';
-        if (txTimer) clearTimeout(txTimer);
-        txTimer = null;
-        stopSound();
-        log('TX stopped.');
-    }
-
-    function processTXQueue() {
-        if (!isTXActive) return;
-        const text = txInput.value;
-        if (!text || text.length === 0) { 
-            txTimer = setTimeout(processTXQueue, 200);
-            return; 
-        }
-
-        const char = text.charAt(0);
-        txInput.value = text.substring(1);
-        sentDisplay.textContent += char;
-        sentDisplay.scrollTop = sentDisplay.scrollHeight;
-
-        const { ditMs } = getTiming();
-
-        if (char === ' ' || char === '\n') {
-            txTimer = setTimeout(processTXQueue, ditMs * 7);
-            return;
-        }
-
-        const morseSeq = MORSE_TABLE[char.toUpperCase()];
-        if (!morseSeq) {
-            txTimer = setTimeout(processTXQueue, ditMs);
-            return;
-        }
-
-        playMorseSequence(morseSeq, 0, () => {
-            txTimer = setTimeout(processTXQueue, ditMs * 3);
-        });
-    }
-
-    function playMorseSequence(seq, index, onComplete) {
-        if (!isTXActive || index >= seq.length) { if (onComplete) onComplete(); return; }
-        const symbol = seq.charAt(index);
-        const { ditMs, dahMs } = getTiming();
-        const duration = (symbol === '.') ? ditMs : dahMs;
-
-        startSound(symbol === '.' ? 'dit' : 'dah');
-
-        txTimer = setTimeout(() => {
-            stopSound();
-            txTimer = setTimeout(() => {
-                playMorseSequence(seq, index + 1, onComplete);
-            }, ditMs);
-        }, duration);
-    }
-
-    btnTX.addEventListener('click', toggleTX);
-
-    // Controls
-    let mouseDit = false, mouseDah = false, keyDit = false, keyDah = false;
-    function updateInputs() { setPhysicalState(mouseDit || keyDit || touchDit, mouseDah || keyDah || touchDah); }
-
-    titleKeyArea.addEventListener('mousedown', (e) => {
-        ensureAudioReady();
-        e.preventDefault();
-        if (e.button === 0) mouseDit = true;
-        if (e.button === 2) mouseDah = true;
-        updateInputs();
-    });
-
-    window.addEventListener('mouseup', (e) => {
-        if (e.button === 0) mouseDit = false;
-        if (e.button === 2) mouseDah = false;
-        updateInputs();
-    });
-    titleKeyArea.addEventListener('contextmenu', e => e.preventDefault());
-
-    function bindTouchEvents(elem, startFn, endFn) {
-        elem.addEventListener('touchstart', (e) => {
-            e.preventDefault(); ensureAudioReady(); elem.classList.add('active'); startFn();
-        }, { passive: false });
-        elem.addEventListener('touchend', (e) => {
-            e.preventDefault(); elem.classList.remove('active'); endFn();
-        }, { passive: false });
-        elem.addEventListener('mousedown', () => { ensureAudioReady(); elem.classList.add('active'); startFn(); });
-        elem.addEventListener('mouseup', () => { elem.classList.remove('active'); endFn(); });
-        elem.addEventListener('mouseleave', () => { elem.classList.remove('active'); endFn(); });
-    }
-
-    bindTouchEvents(touchLeft, () => { touchDit = true; updateInputs(); }, () => { touchDit = false; updateInputs(); });
-    bindTouchEvents(touchStraight, () => { isDirectTonePressed = true; startSound('dit'); }, () => { isDirectTonePressed = false; stopSound(); });
-    bindTouchEvents(touchRight, () => { touchDah = true; updateInputs(); }, () => { touchDah = false; updateInputs(); });
-
-    // Keyboard Shortcuts
-    window.addEventListener('keydown', (e) => {
-        if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); toggleTX(); return; }
-
-        if (['F1', 'F2', 'F3', 'F4', 'F5'].includes(e.key)) {
-            e.preventDefault();
-            executeShorthand(e.key);
-            return;
-        }
-
-        if (e.key === '\\') {
-            if (!isDirectTonePressed) { isDirectTonePressed = true; ensureAudioReady(); startSound('dit'); }
-            return;
-        }
-
-        const keyingKeys = ['[', ']', '-', '_', '=', '+'];
-        if (keyingKeys.includes(e.key) && document.activeElement && document.activeElement.id !== 'txInput') {
-            document.activeElement.blur();
-        } else if (document.activeElement && document.activeElement.id === 'txInput') return;
-
-        ensureAudioReady();
-        if (e.key === '[') { e.preventDefault(); keyDit = true; updateInputs(); }
-        else if (e.key === ']') { e.preventDefault(); keyDah = true; updateInputs(); }
-        else if (e.key === '-' || e.key === '_') {
-            e.preventDefault();
-            const val = Math.max(5, parseInt(wpmSlider.value, 10) - 1);
-            wpmSlider.value = val; wpmVal.textContent = val;
-            saveAllParams();
-        } else if (e.key === '=' || e.key === '+') {
-            e.preventDefault();
-            const val = Math.min(30, parseInt(wpmSlider.value, 10) + 1);
-            wpmSlider.value = val; wpmVal.textContent = val;
-            saveAllParams();
-        }
-    });
-
-    window.addEventListener('keyup', (e) => {
-        if (e.key === '\\') { isDirectTonePressed = false; stopSound(); return; }
-        if (e.key === '[') { keyDit = false; updateInputs(); }
-        else if (e.key === ']') { keyDah = false; updateInputs(); }
-    });
-
-    document.querySelectorAll('input[name="keyerMode"], input[type="checkbox"]').forEach(input => {
-        input.addEventListener('change', () => {
-            stopSound(); if (keyerTimer) clearTimeout(keyerTimer);
-            keyerTimer = null; currentElement = null; latchMemory = null;
-            saveAllParams();
-            processKeyerLoop();
-        });
-    });
-
-    // Web Serial Integration
-    async function closeSerialPort() {
-        if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
-        if (activePort) { try { await activePort.close(); } catch (err) {} activePort = null; }
-        connPill.className = "status-pill";
-        btnDisconnect.disabled = true;
-    }
-
-    async function openAndMonitorPort(port) {
-        await closeSerialPort();
-        if (!port) return;
-        try {
-            await port.open({ baudRate: 9600 });
-            activePort = port;
-            log("Serial port connected.");
-            connPill.className = "status-pill connected";
-            btnDisconnect.disabled = false;
-
-            pollInterval = setInterval(async () => {
-                if (!activePort || !activePort.connected) return;
-                try {
-                    const signals = await activePort.getSignals();
-                    setPhysicalState(signals.clearToSend || mouseDit || keyDit || touchDit, signals.dataSetReady || mouseDah || keyDah || touchDah);
-                } catch (err) {}
-            }, 10);
-        } catch (err) { log(`Serial Fail: ${err.message}`); }
-    }
-
-    async function refreshPortList(targetIndexToOpen = null) {
-        if (!("serial" in navigator)) return;
-        try {
-            authorizedPorts = await navigator.serial.getPorts();
-            portSelect.innerHTML = '';
-            if (authorizedPorts.length === 0) {
-                const opt = document.createElement('option');
-                opt.value = ""; opt.textContent = "-- Click Authorize --";
-                portSelect.appendChild(opt);
-                return;
-            }
-            authorizedPorts.forEach((port, idx) => {
-                const info = port.getInfo();
-                const opt = document.createElement('option');
-                opt.value = idx;
-                opt.textContent = `Port ${idx + 1} (${info.usbVendorId ? '0x'+info.usbVendorId.toString(16) : 'N/A'})`;
-                portSelect.appendChild(opt);
-            });
-
-            if (targetIndexToOpen !== null && authorizedPorts[targetIndexToOpen]) {
-                portSelect.selectedIndex = targetIndexToOpen;
-                await openAndMonitorPort(authorizedPorts[targetIndexToOpen]);
-            }
-        } catch (err) { log(`Port scan error: ${err.message}`); }
-    }
-
-    btnAuthorize.addEventListener('click', async () => {
-        if (!("serial" in navigator)) { alert("Web Serial API is not supported in this browser. Use Google Chrome or Microsoft Edge."); return; }
-        try {
-            await navigator.serial.requestPort();
-            const ports = await navigator.serial.getPorts();
-            await refreshPortList(ports.length - 1);
-        } catch (err) { log(`Authorization cancelled: ${err.message}`); }
-    });
-
-    btnDisconnect.addEventListener('click', async () => { await closeSerialPort(); portSelect.value = ""; });
-    portSelect.addEventListener('change', async () => {
-        const idx = portSelect.value;
-        if (idx === "" || !authorizedPorts[idx]) { await closeSerialPort(); return; }
-        await openAndMonitorPort(authorizedPorts[idx]);
-    });
-
-    // Startup Initialization
-    loadAllParams();
-    refreshPortList();
-</script>
-</body>
-</html>
+        envelope
