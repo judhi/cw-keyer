@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>CW Keyer v1.1</title>
+    <title>Web Morse Keyer v1.0</title>
     <style>
         /* Default: Dark Theme */
         :root {
@@ -805,4 +805,557 @@
         const now = audioCtx.currentTime;
         const rampTime = RISE_FALL_MS / 1000;
         envelopeGainNode.gain.cancelScheduledValues(now);
-        envelope
+        envelopeGainNode.gain.setTargetAtTime(0.0001, now, rampTime / 3);
+    }
+
+    // Local Storage Setup
+    function saveAllParams() {
+        const config = {
+            theme: currentTheme,
+            wpm: wpmSlider.value,
+            mode: getMode(),
+            modeA: chkModeA.checked,
+            swap: chkSwap.checked,
+            toneFreq: toneFreqSlider.value,
+            volume: volumeSlider.value,
+            audioDeviceId: audioDevicesSelect.value,
+            macros: shorthandMacros
+        };
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+        } catch (e) {}
+    }
+
+    function loadAllParams() {
+        try {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (!stored) {
+                applyTheme('dark');
+                return;
+            }
+            const cfg = JSON.parse(stored);
+
+            applyTheme(cfg.theme || 'dark');
+            if (cfg.wpm) { wpmSlider.value = cfg.wpm; wpmVal.textContent = cfg.wpm; }
+            if (cfg.mode) {
+                const el = document.querySelector(`input[name="keyerMode"][value="${cfg.mode}"]`);
+                if (el) el.checked = true;
+            }
+            if (cfg.modeA !== undefined) chkModeA.checked = cfg.modeA;
+            if (cfg.swap !== undefined) chkSwap.checked = cfg.swap;
+            if (cfg.toneFreq) { toneFreqSlider.value = cfg.toneFreq; toneFreqVal.textContent = cfg.toneFreq; }
+            if (cfg.volume) { volumeSlider.value = cfg.volume; volumeVal.textContent = `${cfg.volume}%`; }
+            if (cfg.macros) shorthandMacros = Object.assign(shorthandMacros, cfg.macros);
+
+            log("Settings loaded from local storage.");
+        } catch (e) {
+            applyTheme('dark');
+        }
+    }
+
+    // UI Panel Interactions
+    settingsTitleClick.addEventListener('click', () => {
+        const isOpen = settingsContent.classList.toggle('open');
+        settingsArrow.textContent = isOpen ? '▲' : '▼';
+    });
+
+    btnHelpInline.addEventListener('click', (e) => { e.preventDefault(); helpModal.style.display = 'flex'; });
+    closeHelpModal.addEventListener('click', () => { helpModal.style.display = 'none'; });
+
+    function openMacroConfigModal() {
+        cfgF1.value = shorthandMacros.F1 || '';
+        cfgF2.value = shorthandMacros.F2 || '';
+        cfgF3.value = shorthandMacros.F3 || '';
+        cfgF4.value = shorthandMacros.F4 || '';
+        cfgF5.value = shorthandMacros.F5 || '';
+        macroModal.style.display = 'flex';
+    }
+
+    btnSaveMacros.addEventListener('click', () => {
+        shorthandMacros.F1 = cfgF1.value;
+        shorthandMacros.F2 = cfgF2.value;
+        shorthandMacros.F3 = cfgF3.value;
+        shorthandMacros.F4 = cfgF4.value;
+        shorthandMacros.F5 = cfgF5.value;
+        saveAllParams();
+        macroModal.style.display = 'none';
+        log("Shorthands updated.");
+    });
+
+    btnCancelMacros.addEventListener('click', () => { macroModal.style.display = 'none'; });
+
+    function executeShorthand(keyName) {
+        if (shorthandMacros[keyName]) {
+            const currentVal = txInput.value;
+            const prefixSpace = (currentVal.length > 0 && !currentVal.endsWith(' ')) ? ' ' : '';
+            const textToAdd = prefixSpace + shorthandMacros[keyName];
+            
+            txInput.value = currentVal + textToAdd;
+
+            // Maintain up to 3 levels in the Undo history stack
+            insertedHistory.push(textToAdd);
+            if (insertedHistory.length > 3) {
+                insertedHistory.shift(); // Remove oldest
+            }
+
+            log(`Triggered ${keyName} shorthand.`);
+        }
+    }
+
+    // Bind Shorthands (F1 - F5)
+    ['F1', 'F2', 'F3', 'F4', 'F5'].forEach(key => {
+        const btn = document.getElementById(`btn${key}`);
+        let pressTimer = null;
+        let isLongPress = false;
+
+        btn.addEventListener('mousedown', () => {
+            isLongPress = false;
+            pressTimer = setTimeout(() => {
+                isLongPress = true;
+                openMacroConfigModal();
+            }, 600);
+        });
+
+        btn.addEventListener('mouseup', (e) => {
+            e.preventDefault();
+            clearTimeout(pressTimer);
+            if (!isLongPress) executeShorthand(key);
+        });
+
+        btn.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            isLongPress = false;
+            pressTimer = setTimeout(() => {
+                isLongPress = true;
+                openMacroConfigModal();
+            }, 600);
+        }, { passive: false });
+
+        btn.addEventListener('touchend', (e) => {
+            e.preventDefault();
+            clearTimeout(pressTimer);
+            if (!isLongPress) executeShorthand(key);
+        }, { passive: false });
+    });
+
+    // 3-Level Undo / Hold-to-Clear Logic
+    let undoClearTimer = null;
+    let isUndoClearLongPress = false;
+
+    function handleUndoClearStart(e) {
+        if (e.cancelable) e.preventDefault(); 
+        
+        isUndoClearLongPress = false;
+        undoClearTimer = setTimeout(() => {
+            isUndoClearLongPress = true;
+            txInput.value = '';
+            insertedHistory = [];
+            log("Cleared unsent text.");
+        }, 600);
+    }
+
+    function handleUndoClearEnd(e) {
+        if (e.cancelable) e.preventDefault();
+        
+        clearTimeout(undoClearTimer);
+        if (!isUndoClearLongPress) {
+            if (insertedHistory.length > 0) {
+                const lastText = insertedHistory.pop();
+                if (txInput.value.endsWith(lastText)) {
+                    txInput.value = txInput.value.slice(0, -lastText.length);
+                    log(`Undid shorthand (Remaining levels: ${insertedHistory.length}).`);
+                } else {
+                    log("Text modified manually; cannot undo.");
+                    insertedHistory = [];
+                }
+            } else {
+                log("Nothing to undo.");
+            }
+        }
+    }
+
+    function handleUndoClearCancel() {
+        clearTimeout(undoClearTimer);
+    }
+
+    btnUndoClear.addEventListener('mousedown', handleUndoClearStart);
+    btnUndoClear.addEventListener('mouseup', handleUndoClearEnd);
+    btnUndoClear.addEventListener('mouseleave', handleUndoClearCancel);
+    btnUndoClear.addEventListener('touchstart', handleUndoClearStart, { passive: false });
+    btnUndoClear.addEventListener('touchend', handleUndoClearEnd, { passive: false });
+    btnUndoClear.addEventListener('touchcancel', handleUndoClearCancel, { passive: false });
+
+    // Sliders
+    wpmSlider.addEventListener('input', () => { wpmVal.textContent = wpmSlider.value; saveAllParams(); });
+    toneFreqSlider.addEventListener('input', () => {
+        toneFreqVal.textContent = toneFreqSlider.value;
+        if (oscNode && audioCtx) {
+            oscNode.frequency.setValueAtTime(parseFloat(toneFreqSlider.value), audioCtx.currentTime);
+        }
+        saveAllParams();
+    });
+    volumeSlider.addEventListener('input', () => {
+        const val = volumeSlider.value;
+        volumeVal.textContent = `${val}%`;
+        if (masterGainNode && audioCtx) {
+            masterGainNode.gain.setValueAtTime(parseFloat(val) / 100, audioCtx.currentTime);
+        }
+        saveAllParams();
+    });
+
+    async function updateAudioDevices() {
+        ensureAudioReady();
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            stream.getTracks().forEach(track => track.stop());
+
+            const devices = await navigator.mediaDevices.enumerateDevices();
+            const audioOutputs = devices.filter(d => d.kind === 'audiooutput');
+
+            audioDevicesSelect.innerHTML = '';
+            audioOutputs.forEach((device, i) => {
+                const opt = document.createElement('option');
+                opt.value = device.deviceId;
+                opt.textContent = device.label || `Device ${i + 1}`;
+                audioDevicesSelect.appendChild(opt);
+            });
+            log(`Found ${audioOutputs.length} audio devices.`);
+        } catch (err) {
+            log(`Scan error: ${err.message}`);
+        }
+    }
+
+    btnScanAudio.addEventListener('click', updateAudioDevices);
+    audioDevicesSelect.addEventListener('change', async () => {
+        ensureAudioReady();
+        if (typeof audioCtx.setSinkId === 'function') {
+            try {
+                await audioCtx.setSinkId(audioDevicesSelect.value);
+                log(`Audio routed.`);
+                saveAllParams();
+            } catch (err) { log(`Audio Route Error: ${err.message}`); }
+        }
+    });
+
+    // Keyer
+    function getMode() { 
+        const checked = document.querySelector('input[name="keyerMode"]:checked');
+        return checked ? checked.value : 'iambic'; 
+    }
+    
+    function getTiming() {
+        const wpm = parseInt(wpmSlider.value, 10) || 17;
+        const ditMs = 1200 / wpm;
+        return { ditMs, dahMs: ditMs * 3 };
+    }
+
+    function flashModeB() {
+        modeBIndicator.classList.add('flash');
+        setTimeout(() => modeBIndicator.classList.remove('flash'), 150);
+    }
+
+    function setPhysicalState(ditState, dahState) {
+        if (isDirectTonePressed) return;
+        const swap = chkSwap.checked;
+        const newDit = swap ? dahState : ditState;
+        const newDah = swap ? ditState : dahState;
+
+        if (newDit && !isDitPressed) lastPressed = 'dit';
+        if (newDah && !isDahPressed) lastPressed = 'dah';
+
+        isDitPressed = newDit;
+        isDahPressed = newDah;
+
+        if (currentElement && getMode() === 'iambic' && !chkModeA.checked) {
+            if (currentElement === 'dit' && isDahPressed) latchMemory = 'dah';
+            if (currentElement === 'dah' && isDitPressed) latchMemory = 'dit';
+        }
+        processKeyerLoop();
+    }
+
+    function processKeyerLoop() {
+        if (isDirectTonePressed) return;
+        const mode = getMode();
+
+        if (mode === 'straight') {
+            if (isDitPressed) startSound('dit');
+            else if (isDahPressed) startSound('dah');
+            else stopSound();
+            return;
+        }
+
+        if (keyerTimer !== null) return;
+        let nextElement = null;
+
+        if (mode === 'bug') {
+            if (isDitPressed) nextElement = 'dit';
+            else if (isDahPressed) { startSound('dah'); return; }
+            else { stopSound(); return; }
+        } else if (mode === 'iambic') {
+            if (isDitPressed && isDahPressed) nextElement = (currentElement === 'dit') ? 'dah' : 'dit';
+            else if (isDitPressed) nextElement = 'dit';
+            else if (isDahPressed) nextElement = 'dah';
+            else if (latchMemory !== null) {
+                nextElement = latchMemory;
+                latchMemory = null;
+                flashModeB();
+            }
+        } else if (mode === 'ultimatic') {
+            if (isDitPressed && isDahPressed) nextElement = lastPressed || 'dit';
+            else if (isDitPressed) nextElement = 'dit';
+            else if (isDahPressed) nextElement = 'dah';
+        }
+
+        if (nextElement) runElement(nextElement);
+        else currentElement = null;
+    }
+
+    function runElement(elem) {
+        currentElement = elem;
+        const { ditMs, dahMs } = getTiming();
+        const duration = (elem === 'dit') ? ditMs : dahMs;
+
+        startSound(elem);
+
+        keyerTimer = setTimeout(() => {
+            stopSound();
+            keyerTimer = setTimeout(() => {
+                keyerTimer = null;
+                processKeyerLoop();
+            }, ditMs);
+        }, duration);
+    }
+
+    // TX
+    function toggleTX() {
+        ensureAudioReady();
+        isTXActive = !isTXActive;
+        if (isTXActive) {
+            btnTX.classList.add('active');
+            btnTX.textContent = 'STOP TX';
+            log('TX started.');
+            processTXQueue();
+        } else stopTX();
+    }
+
+    function stopTX() {
+        isTXActive = false;
+        btnTX.classList.remove('active');
+        btnTX.textContent = 'TX';
+        if (txTimer) clearTimeout(txTimer);
+        txTimer = null;
+        stopSound();
+        log('TX stopped.');
+    }
+
+    function processTXQueue() {
+        if (!isTXActive) return;
+        const text = txInput.value;
+        if (!text || text.length === 0) { 
+            txTimer = setTimeout(processTXQueue, 200);
+            return; 
+        }
+
+        const char = text.charAt(0);
+        txInput.value = text.substring(1);
+        sentDisplay.textContent += char;
+        sentDisplay.scrollTop = sentDisplay.scrollHeight;
+
+        const { ditMs } = getTiming();
+
+        if (char === ' ' || char === '\n') {
+            txTimer = setTimeout(processTXQueue, ditMs * 7);
+            return;
+        }
+
+        const morseSeq = MORSE_TABLE[char.toUpperCase()];
+        if (!morseSeq) {
+            txTimer = setTimeout(processTXQueue, ditMs);
+            return;
+        }
+
+        playMorseSequence(morseSeq, 0, () => {
+            txTimer = setTimeout(processTXQueue, ditMs * 3);
+        });
+    }
+
+    function playMorseSequence(seq, index, onComplete) {
+        if (!isTXActive || index >= seq.length) { if (onComplete) onComplete(); return; }
+        const symbol = seq.charAt(index);
+        const { ditMs, dahMs } = getTiming();
+        const duration = (symbol === '.') ? ditMs : dahMs;
+
+        startSound(symbol === '.' ? 'dit' : 'dah');
+
+        txTimer = setTimeout(() => {
+            stopSound();
+            txTimer = setTimeout(() => {
+                playMorseSequence(seq, index + 1, onComplete);
+            }, ditMs);
+        }, duration);
+    }
+
+    btnTX.addEventListener('click', toggleTX);
+
+    // Controls
+    let mouseDit = false, mouseDah = false, keyDit = false, keyDah = false;
+    function updateInputs() { setPhysicalState(mouseDit || keyDit || touchDit, mouseDah || keyDah || touchDah); }
+
+    titleKeyArea.addEventListener('mousedown', (e) => {
+        ensureAudioReady();
+        e.preventDefault();
+        if (e.button === 0) mouseDit = true;
+        if (e.button === 2) mouseDah = true;
+        updateInputs();
+    });
+
+    window.addEventListener('mouseup', (e) => {
+        if (e.button === 0) mouseDit = false;
+        if (e.button === 2) mouseDah = false;
+        updateInputs();
+    });
+    titleKeyArea.addEventListener('contextmenu', e => e.preventDefault());
+
+    function bindTouchEvents(elem, startFn, endFn) {
+        elem.addEventListener('touchstart', (e) => {
+            e.preventDefault(); ensureAudioReady(); elem.classList.add('active'); startFn();
+        }, { passive: false });
+        elem.addEventListener('touchend', (e) => {
+            e.preventDefault(); elem.classList.remove('active'); endFn();
+        }, { passive: false });
+        elem.addEventListener('mousedown', () => { ensureAudioReady(); elem.classList.add('active'); startFn(); });
+        elem.addEventListener('mouseup', () => { elem.classList.remove('active'); endFn(); });
+        elem.addEventListener('mouseleave', () => { elem.classList.remove('active'); endFn(); });
+    }
+
+    bindTouchEvents(touchLeft, () => { touchDit = true; updateInputs(); }, () => { touchDit = false; updateInputs(); });
+    bindTouchEvents(touchStraight, () => { isDirectTonePressed = true; startSound('dit'); }, () => { isDirectTonePressed = false; stopSound(); });
+    bindTouchEvents(touchRight, () => { touchDah = true; updateInputs(); }, () => { touchDah = false; updateInputs(); });
+
+    // Keyboard Shortcuts
+    window.addEventListener('keydown', (e) => {
+        if (e.ctrlKey && e.key === 'Enter') { e.preventDefault(); toggleTX(); return; }
+
+        if (['F1', 'F2', 'F3', 'F4', 'F5'].includes(e.key)) {
+            e.preventDefault();
+            executeShorthand(e.key);
+            return;
+        }
+
+        if (e.key === '\\') {
+            if (!isDirectTonePressed) { isDirectTonePressed = true; ensureAudioReady(); startSound('dit'); }
+            return;
+        }
+
+        const keyingKeys = ['[', ']', '-', '_', '=', '+'];
+        if (keyingKeys.includes(e.key) && document.activeElement && document.activeElement.id !== 'txInput') {
+            document.activeElement.blur();
+        } else if (document.activeElement && document.activeElement.id === 'txInput') return;
+
+        ensureAudioReady();
+        if (e.key === '[') { e.preventDefault(); keyDit = true; updateInputs(); }
+        else if (e.key === ']') { e.preventDefault(); keyDah = true; updateInputs(); }
+        else if (e.key === '-' || e.key === '_') {
+            e.preventDefault();
+            const val = Math.max(5, parseInt(wpmSlider.value, 10) - 1);
+            wpmSlider.value = val; wpmVal.textContent = val;
+            saveAllParams();
+        } else if (e.key === '=' || e.key === '+') {
+            e.preventDefault();
+            const val = Math.min(30, parseInt(wpmSlider.value, 10) + 1);
+            wpmSlider.value = val; wpmVal.textContent = val;
+            saveAllParams();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        if (e.key === '\\') { isDirectTonePressed = false; stopSound(); return; }
+        if (e.key === '[') { keyDit = false; updateInputs(); }
+        else if (e.key === ']') { keyDah = false; updateInputs(); }
+    });
+
+    document.querySelectorAll('input[name="keyerMode"], input[type="checkbox"]').forEach(input => {
+        input.addEventListener('change', () => {
+            stopSound(); if (keyerTimer) clearTimeout(keyerTimer);
+            keyerTimer = null; currentElement = null; latchMemory = null;
+            saveAllParams();
+            processKeyerLoop();
+        });
+    });
+
+    // Web Serial Integration
+    async function closeSerialPort() {
+        if (pollInterval) { clearInterval(pollInterval); pollInterval = null; }
+        if (activePort) { try { await activePort.close(); } catch (err) {} activePort = null; }
+        connPill.className = "status-pill";
+        btnDisconnect.disabled = true;
+    }
+
+    async function openAndMonitorPort(port) {
+        await closeSerialPort();
+        if (!port) return;
+        try {
+            await port.open({ baudRate: 9600 });
+            activePort = port;
+            log("Serial port connected.");
+            connPill.className = "status-pill connected";
+            btnDisconnect.disabled = false;
+
+            pollInterval = setInterval(async () => {
+                if (!activePort || !activePort.connected) return;
+                try {
+                    const signals = await activePort.getSignals();
+                    setPhysicalState(signals.clearToSend || mouseDit || keyDit || touchDit, signals.dataSetReady || mouseDah || keyDah || touchDah);
+                } catch (err) {}
+            }, 10);
+        } catch (err) { log(`Serial Fail: ${err.message}`); }
+    }
+
+    async function refreshPortList(targetIndexToOpen = null) {
+        if (!("serial" in navigator)) return;
+        try {
+            authorizedPorts = await navigator.serial.getPorts();
+            portSelect.innerHTML = '';
+            if (authorizedPorts.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = ""; opt.textContent = "-- Click Authorize --";
+                portSelect.appendChild(opt);
+                return;
+            }
+            authorizedPorts.forEach((port, idx) => {
+                const info = port.getInfo();
+                const opt = document.createElement('option');
+                opt.value = idx;
+                opt.textContent = `Port ${idx + 1} (${info.usbVendorId ? '0x'+info.usbVendorId.toString(16) : 'N/A'})`;
+                portSelect.appendChild(opt);
+            });
+
+            if (targetIndexToOpen !== null && authorizedPorts[targetIndexToOpen]) {
+                portSelect.selectedIndex = targetIndexToOpen;
+                await openAndMonitorPort(authorizedPorts[targetIndexToOpen]);
+            }
+        } catch (err) { log(`Port scan error: ${err.message}`); }
+    }
+
+    btnAuthorize.addEventListener('click', async () => {
+        if (!("serial" in navigator)) { alert("Web Serial API is not supported in this browser. Use Google Chrome or Microsoft Edge."); return; }
+        try {
+            await navigator.serial.requestPort();
+            const ports = await navigator.serial.getPorts();
+            await refreshPortList(ports.length - 1);
+        } catch (err) { log(`Authorization cancelled: ${err.message}`); }
+    });
+
+    btnDisconnect.addEventListener('click', async () => { await closeSerialPort(); portSelect.value = ""; });
+    portSelect.addEventListener('change', async () => {
+        const idx = portSelect.value;
+        if (idx === "" || !authorizedPorts[idx]) { await closeSerialPort(); return; }
+        await openAndMonitorPort(authorizedPorts[idx]);
+    });
+
+    // Startup Initialization
+    loadAllParams();
+    refreshPortList();
+</script>
+</body>
+</html>
